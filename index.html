@@ -1,0 +1,451 @@
+﻿<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>منصة عبد الرحمن أحمد التعليمية</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --current-bg: url('https://images.unsplash.com/photo-1497633762265-9d179a990aa6?auto=format&fit=crop&q=80&w=1920');
+        }
+        body {
+            font-family: 'Cairo', sans-serif;
+            background-image: var(--current-bg);
+            background-size: cover;
+            background-position: center;
+            background-attachment: fixed;
+            min-height: 100vh;
+            transition: background-image 0.5s ease;
+            overflow-x: hidden;
+        }
+        body::before {
+            content: '';
+            position: absolute;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background: rgba(248, 250, 252, 0.85);
+            z-index: 0;
+            backdrop-filter: blur(2px);
+        }
+        .main-content { position: relative; z-index: 10; }
+        .glass {
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.3);
+            border-radius: 20px;
+        }
+        .gradient-text {
+            background: linear-gradient(90deg, #2563eb, #7c3aed);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+        .custom-scroll::-webkit-scrollbar { width: 5px; }
+        .custom-scroll::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 10px; }
+        .task-done { text-decoration: line-through; opacity: 0.6; }
+        .progress-bar-fill { transition: width 0.5s cubic-bezier(0.4, 0, 0.2, 1); }
+        
+        .balloon {
+            position: fixed;
+            bottom: -100px;
+            width: 40px;
+            height: 50px;
+            border-radius: 50%;
+            z-index: 1000;
+            animation: floatUp 4s ease-in infinite;
+        }
+        @keyframes floatUp {
+            0% { transform: translateY(0) rotate(0deg); opacity: 1; }
+            100% { transform: translateY(-120vh) rotate(20deg); opacity: 0; }
+        }
+
+        #congrats-modal {
+            display: none;
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0, 0, 0, 0.5);
+            z-index: 2000;
+            align-items: center;
+            justify-content: center;
+            backdrop-filter: blur(4px);
+        }
+        .modal-content {
+            animation: popIn 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+        @keyframes popIn {
+            0% { transform: scale(0.5); opacity: 0; }
+            100% { transform: scale(1); opacity: 1; }
+        }
+        .time-btn {
+            background: #f1f5f9;
+            border-radius: 6px;
+            padding: 2px 8px;
+            font-weight: bold;
+            color: #475569;
+            transition: all 0.2s;
+        }
+        .time-btn:hover { background: #e2e8f0; }
+
+        /* Alarm pulse effect */
+        .alarm-active {
+            animation: pulse-red 1s infinite;
+        }
+        @keyframes pulse-red {
+            0% { background-color: rgba(255, 255, 255, 0.95); }
+            50% { background-color: rgba(254, 226, 226, 1); }
+            100% { background-color: rgba(255, 255, 255, 0.95); }
+        }
+    </style>
+</head>
+<body class="min-h-screen pb-10">
+
+    <div id="congrats-modal">
+        <div class="modal-content glass p-8 max-w-sm w-full mx-4 text-center border-2 border-orange-400">
+            <div class="text-6xl mb-4">🏆</div>
+            <h2 class="text-2xl font-bold text-orange-600 mb-2">ألف مبروك يا عبد الرحمن!</h2>
+            <p id="congrats-text" class="text-slate-600 mb-6 leading-relaxed">أنت بطل حقيقي، لقد أتممت جميع مهامك اليوم بنجاح باهر.</p>
+            <button onclick="closeModal()" class="w-full bg-gradient-to-r from-orange-500 to-orange-600 text-white font-bold py-3 rounded-xl shadow-lg hover:from-orange-600 hover:to-orange-700 transition">استمر في التميز</button>
+        </div>
+    </div>
+
+    <div class="main-content">
+        <header class="bg-white/90 shadow-sm p-4 sticky top-0 z-50 backdrop-blur-md">
+            <div class="max-w-6xl mx-auto flex justify-between items-center">
+                <h1 class="text-2xl font-bold gradient-text">منصة عبد الرحمن أحمد</h1>
+                <div id="student-tag" class="hidden bg-blue-50 text-blue-700 px-4 py-1 rounded-full text-sm font-bold"></div>
+            </div>
+        </header>
+
+        <main class="max-w-6xl mx-auto p-4 md:p-6 grid grid-cols-1 lg:grid-cols-12 gap-6">
+            
+            <section class="lg:col-span-12 glass p-6 shadow-md space-y-4">
+                <div id="reg-section">
+                    <h2 class="text-xl font-bold mb-4 border-b pb-2 text-slate-700">بيانات الطالب (المنهج المصري)</h2>
+                    <div class="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-6 gap-4">
+                        <input id="stu-name" type="text" placeholder="اسم الطالب" class="p-2 border rounded-lg outline-none focus:ring-2 focus:ring-blue-400 text-sm">
+                        <select id="stu-stage" class="p-2 border rounded-lg outline-none text-sm">
+                            <option value="">المرحلة الدراسية</option>
+                            <option>الابتدائية</option>
+                            <option>الإعدادية</option>
+                            <option>الثانوية</option>
+                        </select>
+                        <input id="stu-gov" type="text" placeholder="المحافظة" class="p-2 border rounded-lg outline-none text-sm">
+                        <input id="stu-admin" type="text" placeholder="الإدارة التعليمية" class="p-2 border rounded-lg outline-none text-sm">
+                        <input id="stu-subject" type="text" placeholder="المادة" class="p-2 border rounded-lg outline-none text-sm">
+                        <button onclick="saveStudent()" class="bg-blue-600 text-white rounded-lg font-bold hover:bg-blue-700 transition text-sm py-2">دخول</button>
+                    </div>
+                </div>
+
+                <div class="pt-4 border-t">
+                    <h3 class="text-sm font-bold mb-3 text-slate-500">اختر خلفية دراسية:</h3>
+                    <div id="bg-selector" class="flex gap-2 overflow-x-auto pb-2 custom-scroll"></div>
+                </div>
+            </section>
+
+            <div class="lg:col-span-8 space-y-6">
+                <div class="glass p-6 shadow-sm border-t-4 border-orange-400 relative overflow-hidden">
+                    <div class="flex justify-between items-end mb-2">
+                        <h3 class="font-bold text-orange-700">قائمة المهام وإحصائيات الإنجاز</h3>
+                        <span id="completion-text" class="text-xs font-bold text-orange-600">0% إنجاز</span>
+                    </div>
+                    
+                    <div class="w-full bg-slate-100 h-3 rounded-full mb-6 overflow-hidden border border-slate-200">
+                        <div id="progress-bar" class="progress-bar-fill h-full bg-gradient-to-l from-orange-400 to-orange-600 w-0"></div>
+                    </div>
+
+                    <div id="achievement-msg" class="text-xs text-slate-500 mb-4 italic text-center font-bold">أضف مهامك اليومية لتبدأ الإنجاز...</div>
+
+                    <div class="flex gap-2 mb-4">
+                        <input id="task-input" type="text" placeholder="ماذا ستنجز الآن يا بطل؟" class="flex-1 p-3 border rounded-xl outline-none focus:ring-2 focus:ring-orange-400">
+                        <button onclick="addTask()" class="bg-orange-500 text-white px-6 rounded-xl font-bold transition transform active:scale-95">إضافة</button>
+                    </div>
+                    <div id="task-list" class="space-y-3 max-h-[400px] overflow-y-auto custom-scroll p-1"></div>
+                </div>
+
+                <div class="glass p-6 shadow-sm border-t-4 border-purple-500">
+                    <h3 class="font-bold text-lg mb-4 text-purple-700">الذكاء الاصطناعي للدراسة</h3>
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
+                        <input id="lesson-name" type="text" placeholder="اسم الدرس..." class="p-3 border rounded-xl outline-none focus:ring-2 focus:ring-purple-400">
+                        <div class="flex gap-2">
+                            <button onclick="generateAI('mindmap')" class="flex-1 bg-purple-600 text-white py-2 rounded-xl font-bold text-xs">خريطة ذهنية</button>
+                            <button onclick="generateAI('summary')" class="flex-1 bg-indigo-600 text-white py-2 rounded-xl font-bold text-xs">ملخص الدرس</button>
+                        </div>
+                    </div>
+                    <div id="ai-result-box" class="hidden mt-2 p-4 bg-slate-50 rounded-xl border min-h-[100px]">
+                        <div id="ai-content"></div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="lg:col-span-4 space-y-6">
+                <!-- Advanced Flexible Timer -->
+                <div id="timer-card" class="glass p-6 shadow-sm border-t-4 border-red-500">
+                    <h3 class="font-bold mb-4 text-center text-red-700">مؤقت المذاكرة الذكي</h3>
+                    
+                    <div id="timer-display" class="text-4xl font-bold text-center mb-4 text-slate-700 tracking-wider font-mono bg-slate-50 py-4 rounded-xl border">00:25:00</div>
+                    
+                    <!-- Time Adjustment Controls -->
+                    <div class="grid grid-cols-3 gap-2 mb-6">
+                        <div class="flex flex-col items-center gap-1">
+                            <span class="text-[10px] text-slate-400">ساعة</span>
+                            <button onclick="adjustTime(3600)" class="time-btn w-full">▲</button>
+                            <button onclick="adjustTime(-3600)" class="time-btn w-full">▼</button>
+                        </div>
+                        <div class="flex flex-col items-center gap-1">
+                            <span class="text-[10px] text-slate-400">دقيقة</span>
+                            <button onclick="adjustTime(60)" class="time-btn w-full">▲</button>
+                            <button onclick="adjustTime(-60)" class="time-btn w-full">▼</button>
+                        </div>
+                        <div class="flex flex-col items-center gap-1">
+                            <span class="text-[10px] text-slate-400">ثانية</span>
+                            <button onclick="adjustTime(1)" class="time-btn w-full">▲</button>
+                            <button onclick="adjustTime(-1)" class="time-btn w-full">▼</button>
+                        </div>
+                    </div>
+
+                    <div class="flex flex-col gap-2">
+                        <div class="flex gap-2">
+                            <button id="start-btn" onclick="toggleTimer()" class="flex-2 bg-green-600 text-white py-2 rounded-lg font-bold px-4 w-full transition hover:brightness-110">بدء المذاكرة</button>
+                            <button onclick="resetTimer()" class="flex-1 bg-slate-200 text-slate-700 py-2 rounded-lg font-bold hover:bg-slate-300">إعادة</button>
+                        </div>
+                        <button id="stop-alarm-btn" onclick="stopAlarmManually()" class="hidden w-full bg-red-600 text-white py-2 rounded-lg font-bold animate-bounce mt-2">إيقاف التنبيه 🔕</button>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <script>
+        let timerSeconds = 1500;
+        let timerInterval = null;
+        let alarmInterval = null;
+        let tasks = JSON.parse(localStorage.getItem('abdo-tasks-v3')) || [];
+        let hasCelebrated = false;
+        const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+
+        // Backgrounds List
+        const bgList = ["1497633762265-9d179a990aa6", "1516979187457-637abb4f9353", "1456513080510-7bf3a84b82f8", "1524995997946-a1c2e315a42f", "1506880018603-83d5b814b5a6", "1495446815901-a7297e633e8d", "1513475382585-d06e58bc0eaa", "1472289065668-ce6a535e79d5", "1510070112810-d4e9a46d9e91", "1516321318423-f06f85e504b3", "1434031211660-84319e99e73f", "1523240795612-9a054b0db644", "1517694712202-14dd9538aa97", "1488190211105-8b0e65b80b4e", "1481622274486-9445832a0c27", "1503676260728-1c00da094a0b", "1491843351663-8dd11e0f971b", "1509062522246-3755977927d7", "1519337265831-281ec6cc8514", "1501503069356-3c6b82a17d89", "1544411047-c4915839fd81", "1498243639359-795c7b73f3c6"];
+        const bgSelector = document.getElementById('bg-selector');
+        bgList.forEach(id => {
+            const div = document.createElement('div');
+            div.className = 'bg-thumb w-[45px] h-[45px] rounded-lg border-2 border-white flex-shrink-0 cursor-pointer hover:scale-110 transition';
+            div.style.backgroundImage = `url('https://images.unsplash.com/photo-${id}?auto=format&fit=crop&q=80&w=100')`;
+            div.style.backgroundSize = 'cover';
+            div.onclick = () => document.body.style.setProperty('--current-bg', `url('https://images.unsplash.com/photo-${id}?auto=format&fit=crop&q=80&w=1920')`);
+            bgSelector.appendChild(div);
+        });
+
+        // Timer Adjustment Functions
+        function adjustTime(amount) {
+            if (timerInterval) return; 
+            timerSeconds = Math.max(0, timerSeconds + amount);
+            updateTimerDisplay();
+        }
+
+        function toggleTimer() {
+            const btn = document.getElementById('start-btn');
+            if(timerInterval) {
+                clearInterval(timerInterval);
+                timerInterval = null;
+                btn.innerText = "بدء المذاكرة";
+                btn.className = "flex-2 bg-green-600 text-white py-2 rounded-lg font-bold px-4 w-full transition hover:brightness-110";
+            } else {
+                if (timerSeconds <= 0) return alert("من فضلك حدد وقتاً أولاً!");
+                btn.innerText = "إيقاف مؤقت";
+                btn.className = "flex-2 bg-red-600 text-white py-2 rounded-lg font-bold px-4 w-full transition hover:brightness-110";
+                timerInterval = setInterval(() => {
+                    timerSeconds--;
+                    updateTimerDisplay();
+                    if(timerSeconds <= 0) {
+                        clearInterval(timerInterval);
+                        timerInterval = null;
+                        triggerAlarm();
+                    }
+                }, 1000);
+            }
+        }
+
+        function updateTimerDisplay() {
+            const h = Math.floor(timerSeconds / 3600);
+            const m = Math.floor((timerSeconds % 3600) / 60);
+            const s = timerSeconds % 60;
+            document.getElementById('timer-display').innerText = 
+                `${h.toString().padStart(2, '0')}:${m.toString().padStart(2, '0')}:${s.toString().padStart(2, '0')}`;
+        }
+
+        function resetTimer() {
+            clearInterval(timerInterval);
+            timerInterval = null;
+            stopAlarmManually();
+            timerSeconds = 1500;
+            updateTimerDisplay();
+            document.getElementById('start-btn').innerText = "بدء المذاكرة";
+            document.getElementById('start-btn').className = "flex-2 bg-green-600 text-white py-2 rounded-lg font-bold px-4 w-full";
+        }
+
+        // Loud Alarm System
+        function triggerAlarm() {
+            document.getElementById('timer-card').classList.add('alarm-active');
+            document.getElementById('stop-alarm-btn').classList.remove('hidden');
+            
+            let startTime = audioCtx.currentTime;
+            let duration = 15; // 15 seconds as requested
+
+            // Create a repeating loud beep
+            alarmInterval = setInterval(() => {
+                playLoudBeep();
+                if (audioCtx.currentTime - startTime > duration) {
+                    stopAlarmManually();
+                }
+            }, 500);
+        }
+
+        function playLoudBeep() {
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            
+            osc.type = 'square'; // Harsh sound
+            osc.frequency.setValueAtTime(880, audioCtx.currentTime); // High pitch A5
+            
+            gain.gain.setValueAtTime(0.3, audioCtx.currentTime);
+            gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.4);
+            
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            
+            osc.start();
+            osc.stop(audioCtx.currentTime + 0.4);
+        }
+
+        function stopAlarmManually() {
+            clearInterval(alarmInterval);
+            alarmInterval = null;
+            document.getElementById('timer-card').classList.remove('alarm-active');
+            document.getElementById('stop-alarm-btn').classList.add('hidden');
+        }
+
+        // Celebration & Task Logic
+        function playCelebrationSound() {
+            const duration = 2.5;
+            const sampleRate = audioCtx.sampleRate;
+            const bufferSize = sampleRate * duration;
+            const buffer = audioCtx.createBuffer(1, bufferSize, sampleRate);
+            const data = buffer.getChannelData(0);
+            for (let i = 0; i < bufferSize; i++) {
+                data[i] = (Math.random() * 2 - 1) * 0.04 + Math.sin(i / (sampleRate / (500 + Math.random() * 300))) * 0.02;
+            }
+            const source = audioCtx.createBufferSource();
+            source.buffer = buffer;
+            const gain = audioCtx.createGain();
+            gain.gain.setValueAtTime(0, audioCtx.currentTime);
+            gain.gain.linearRampToValueAtTime(0.2, audioCtx.currentTime + 0.5);
+            gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
+            source.connect(gain); gain.connect(audioCtx.destination);
+            source.start();
+        }
+
+        function launchBalloons() {
+            const colors = ['#FF6384', '#36A2EB', '#FFCE56', '#4BC0C0', '#9966FF'];
+            for (let i = 0; i < 12; i++) {
+                setTimeout(() => {
+                    const b = document.createElement('div');
+                    b.className = 'balloon';
+                    b.style.left = Math.random() * 100 + 'vw';
+                    b.style.backgroundColor = colors[Math.floor(Math.random()*colors.length)];
+                    document.body.appendChild(b);
+                    setTimeout(() => b.remove(), 4000);
+                }, i * 150);
+            }
+        }
+
+        function openModal() {
+            const messages = ["أنت فخر لنفسك!", "إنجاز اليوم هو حلم الغد!", "أنت بطل حقيقي!", "برافو! استمر هكذا!"];
+            document.getElementById('congrats-text').innerText = messages[Math.floor(Math.random() * messages.length)];
+            document.getElementById('congrats-modal').style.display = 'flex';
+        }
+
+        function closeModal() { document.getElementById('congrats-modal').style.display = 'none'; }
+
+        function celebrate() {
+            if (hasCelebrated) return;
+            hasCelebrated = true;
+            confetti({ particleCount: 150, spread: 70, origin: { y: 0.6 } });
+            launchBalloons();
+            playCelebrationSound();
+            setTimeout(openModal, 800);
+        }
+
+        function saveStudent() {
+            const name = document.getElementById('stu-name').value;
+            const stage = document.getElementById('stu-stage').value;
+            if(!name || !stage) return;
+            const tag = document.getElementById('student-tag');
+            tag.innerText = `الطالب: ${name} | ${stage}`;
+            tag.classList.remove('hidden');
+            document.getElementById('reg-section').classList.add('opacity-50');
+        }
+
+        function addTask() {
+            const val = document.getElementById('task-input').value.trim();
+            if(!val) return;
+            tasks.unshift({ text: val, id: Date.now(), done: false });
+            document.getElementById('task-input').value = '';
+            hasCelebrated = false;
+            renderTasks();
+        }
+
+        function toggleTask(id) {
+            tasks = tasks.map(t => t.id === id ? {...t, done: !t.done} : t);
+            renderTasks();
+        }
+
+        function deleteTask(id) {
+            tasks = tasks.filter(t => t.id !== id);
+            renderTasks();
+        }
+
+        function renderTasks() {
+            localStorage.setItem('abdo-tasks-v3', JSON.stringify(tasks));
+            const list = document.getElementById('task-list');
+            list.innerHTML = tasks.map(t => `
+                <div class="flex items-center justify-between p-3 bg-white border rounded-xl shadow-sm transition-all ${t.done ? 'bg-green-50/50 opacity-80' : ''}">
+                    <div class="flex items-center gap-3">
+                        <input type="checkbox" ${t.done ? 'checked' : ''} onchange="toggleTask(${t.id})" class="w-5 h-5 accent-orange-500">
+                        <span class="text-sm ${t.done ? 'task-done text-slate-400' : 'text-slate-700 font-medium'}">${t.text}</span>
+                    </div>
+                    <button onclick="deleteTask(${t.id})" class="text-red-300 hover:text-red-500 text-xs">حذف</button>
+                </div>
+            `).join('');
+            updateProgress();
+        }
+
+        function updateProgress() {
+            if (tasks.length === 0) {
+                document.getElementById('progress-bar').style.width = '0%';
+                document.getElementById('completion-text').innerText = '0% إنجاز';
+                return;
+            }
+            const done = tasks.filter(t => t.done).length;
+            const perc = Math.round((done / tasks.length) * 100);
+            document.getElementById('progress-bar').style.width = perc + '%';
+            document.getElementById('completion-text').innerText = perc + '% إنجاز';
+            
+            if(perc === 100) { celebrate(); }
+        }
+
+        function generateAI(type) {
+            const lesson = document.getElementById('lesson-name').value;
+            if(!lesson) return alert("اكتب اسم الدرس");
+            const box = document.getElementById('ai-result-box');
+            box.classList.remove('hidden');
+            document.getElementById('ai-content').innerHTML = `<p class="text-sm italic animate-pulse">جاري التحضير...</p>`;
+            setTimeout(() => {
+                document.getElementById('ai-content').innerHTML = `<p class="text-xs">ذكاء المنصة يقترح عليك التركيز على المفاهيم الأساسية لدرس ${lesson} وحل تدريبات الكتاب المدرسي.</p>`;
+            }, 1000);
+        }
+
+        renderTasks();
+    </script>
+</body>
+</html>
